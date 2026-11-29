@@ -46,3 +46,15 @@ export function calculateChampionBonus(
 
   return points;
 }
+
+export function countExactHits(predicted: string[], actual: string[]): number {
+  let hits = 0;
+
+  for (let i = 0; i < POINTS.length; i++) {
+    if (predicted[i] === actual[i]) {
+      hits++;
+    }
+  }
+
+  return hits;
+}

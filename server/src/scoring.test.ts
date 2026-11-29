@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { calculatePodiumPoints, calculateChampionBonus } from "./scoring.js";
+import { calculatePodiumPoints, calculateChampionBonus, countExactHits } from "./scoring.js";
 
 describe("calculatePodiumPoints", () => {
 
@@ -55,7 +55,28 @@ describe("calculateChampionBonus", () => {
 	});		
 });
 
+describe("countExactHits", () => {
+	it("Returns 1, when only the winner is predicted correctly", () => {
+		expect(countExactHits(["A", "X", "Y"], ["A", "B", "C"])).toBe(1);
+	});
+	
+	it("Returns 0, when none of the drivers is predicted correctly", () => {
+		expect(countExactHits(["X", "Y", "Z"], ["A", "B", "C"])).toBe(0);
+	});	
+	
+	it("Returns 2, when two drivers are predicted correctly", () => {
+		expect(countExactHits(["A", "B", "Y"], ["A", "B", "C"])).toBe(2);
+	});
+	
+	it("Returns 3, when every driver is predicted correctly", () => {
+		expect(countExactHits(["A", "B", "C"], ["A", "B", "C"])).toBe(3);
+	});
 
+	it("Returns 0, when the whole podium is predicted but in the wrong order", () => {
+		expect(countExactHits(["B", "C", "A"], ["A", "B", "C"])).toBe(0);
+	});
+		
+});
 
 
 
