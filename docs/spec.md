@@ -5,6 +5,7 @@ This document describes what the application does. The detailed acceptance crite
 ## Global rules
 
 - **Status codes.** 400 for invalid input, 401 for a guest, 403 for a logged-in user who is not allowed to do something or when something is closed, 404 when something does not exist.
+- **Response format.** Every reponse that carries a message has the from `{ "message": "<text>" }`.
 - **Guests.** Browsing results (stories 1 to 3) is open to everyone. Everything else needs a login. A guest gets 401 and "This screen is available to logged-in users only".
 - **Time.** All deadlines are decided by **server time** in UTC, never by the browser clock. A prediction is accepted only if the server time is strictly earlier than the scheduled start (T-1s accepted; T and T+1s rejected with 403 and "Predictions are closed"). Deadlines are shown to the player in local time with the zone, e.g. 15:00 CET.
 - **"One week after the end of the season"** always means one week after the scheduled start of the last race of the season (2026: 06.12.2026 13:00 UTC, so 13.12.2026 13:00 UTC). It applies to the champion bonus (story 7b) and to the closing of reopened champion predictions (story 4).
