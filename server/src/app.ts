@@ -9,5 +9,11 @@ export function createApp() {
     res.status(200).json({ status: "ok" });
   });
 
+  app.get("/api/ranking/:season", (_req, res) => {
+  res
+    .status(401)
+    .json({ message: "This screen is available to logged-in users only" });
+  });
+	
   return app;
 }
