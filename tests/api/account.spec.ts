@@ -27,7 +27,7 @@ test('Writes new nickname with PIN with pinRepeat expects status 201 and "Accoun
 
 });
 
-test('Writes new nickname with different PIN and pinRepeat expects status 400 and "PINs do not match"', async ({ request }) => {
+test('Writes new nickname with different PIN and pinRepeat expects status 400 and "The two PINs do not match"', async ({ request }) => {
     const nickname = `user${Date.now()}`;
     const response = await request.post('/api/login-or-create-account', {
         data: {
@@ -60,4 +60,48 @@ test('Writes existing nickname and wrong PIN expects status 401 and "Invalid cre
     });
     expect(loginResponse.status()).toBe(401);
     expect(await loginResponse.json()).toEqual({ "message": "Invalid credentials" });
+});
+
+test('Writes nickname with uppercase letters and wrong PIN expects status 401 and "Invalid credentials"', async ({ request }) => {
+    const nickname = `jan${Date.now()}`;
+    // First create the account
+    const response = await request.post('/api/login-or-create-account', {
+        data: {
+            nickname: nickname,
+            pin: 'abcd1234',
+            pinRepeat: 'abcd1234'
+        }
+    });
+    expect(response.status()).toBe(201);
+    // Then try to log in with the wrong PIN
+    const loginResponse = await request.post('/api/login-or-create-account', {
+        data: {
+            nickname: nickname.toUpperCase(),
+            pin: 'wrongpin'
+        }
+    });
+    expect(loginResponse.status()).toBe(401);
+    expect(await loginResponse.json()).toEqual({ "message": "Invalid credentials" });
+});
+
+test("Writes existing nickname with correct PIN without pinRepeat expects status 200 and {}", async ({ request }) => {
+    const nickname = `user${Date.now()}`;
+
+    const response = await request.post('/api/login-or-create-account', {
+        data: {
+            nickname: nickname,
+            pin: 'abcd1234',
+            pinRepeat: 'abcd1234'
+        }
+    });
+    expect(response.status()).toBe(201);
+
+    const loginResponse = await request.post('/api/login-or-create-account', {
+        data: {
+            nickname: nickname,
+            pin: 'abcd1234'
+        }
+    });
+    expect(loginResponse.status()).toBe(200);
+    expect(await loginResponse.json()).toEqual({});  
 });

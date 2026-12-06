@@ -26,6 +26,10 @@ export function createApp(db: Database.Database) {
       res.status(401).json({ message: "Invalid credentials" });
       return;
     }
+    if (player) {
+      res.status(200).json({});
+      return;
+    }
     if (req.body.pinRepeat !== undefined) {
       if (req.body.pin !== req.body.pinRepeat) {
         res.status(400).json({ message: "The two PINs do not match" });
