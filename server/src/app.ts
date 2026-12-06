@@ -16,12 +16,16 @@ export function createApp() {
   });
 	
   app.post("/api/login-or-create-account", (req, res) => {
-  if (req.body.pinRepeat !== undefined) {
-    res.status(201).json({ message: "Account created" });
-    return;
-  }
-  res.status(200).json({ message: "Repeat PIN" });
+    if (req.body.pinRepeat !== undefined) {
+      if (req.body.pin !== req.body.pinRepeat) {
+        res.status(400).json({ message: "The two PINs do not match" });
+        return;
+      }
+      res.status(201).json({ message: "Account created" });
+      return;
+    }
+    res.status(200).json({ message: "Repeat PIN" });
   });
-
+  
   return app;
 }
