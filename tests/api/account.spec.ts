@@ -105,3 +105,26 @@ test("Writes existing nickname with correct PIN without pinRepeat expects status
     expect(loginResponse.status()).toBe(200);
     expect(await loginResponse.json()).toEqual({});  
 });
+
+test("Writes existing nickname with correct PIN and any pinRepeat expects 200 and {}" , async ({ request }) => {
+        const nickname = `user${Date.now()}`;
+
+    const response = await request.post('/api/login-or-create-account', {
+        data: {
+            nickname: nickname,
+            pin: 'abcd1234',
+            pinRepeat: 'abcd1234'
+        }
+    });
+    expect(response.status()).toBe(201);
+ 
+        const loginResponse = await request.post('/api/login-or-create-account', {
+        data: {
+            nickname: nickname,
+            pin: 'abcd1234',
+            pinRepeat: 'abcd1234'
+        }
+    });
+    expect(loginResponse.status()).toBe(200);
+    expect(await loginResponse.json()).toEqual({});
+});
