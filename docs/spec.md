@@ -5,7 +5,7 @@ This document describes what the application does. The detailed acceptance crite
 ## Global rules
 
 - **Status codes.** 400 for invalid input, 401 for a guest, 403 for a logged-in user who is not allowed to do something or when something is closed, 404 when something does not exist.
-- **Response format.** Every reponse that carries a message has the from `{ "message": "<text>" }`.
+- **Response format.** Error and info responses are `{ "message": "<text>" }`; a successful login returns `{}`.
 - **Guests.** Browsing results (stories 1 to 3) is open to everyone. Everything else needs a login. A guest gets 401 and "This screen is available to logged-in users only".
 - **Time.** All deadlines are decided by **server time** in UTC, never by the browser clock. A prediction is accepted only if the server time is strictly earlier than the scheduled start (T-1s accepted; T and T+1s rejected with 403 and "Predictions are closed"). Deadlines are shown to the player in local time with the zone, e.g. 15:00 CET.
 - **"One week after the end of the season"** always means one week after the scheduled start of the last race of the season (2026: 06.12.2026 13:00 UTC, so 13.12.2026 13:00 UTC). It applies to the champion bonus (story 7b) and to the closing of reopened champion predictions (story 4).
@@ -141,18 +141,17 @@ As a fan, I want to be able to use an account.
 
 | Condition | Status | Message |
 | --- | --- | --- |
-| existing nickname, correct PIN | 200 | none |
+| existing nickname, correct PIN | 200 | {} |
 | existing nickname, wrong PIN | 401 | Invalid credentials |
 | new nickname, no pinRepeat | 200 | Repeat PIN |
 | new nickname, PIN and pinRepeat are same | 201 | Account created |
 | new nickname, PIN and pinRepeat are different | 400 | The two PINs do not match |
 
-- After a successful login the client shows the ranking page.
+After a successful login the client shows the ranking page.
 
 **Open questions**
 
-- existing nickname with pinRepeat
-- response body on successful login
+- existing nickname with pinRepeat: what does the server do?
 
 ## 9. Limitations and ideas for later
 
