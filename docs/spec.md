@@ -5,7 +5,7 @@ This document describes what the application does. The detailed acceptance crite
 ## Global rules
 
 - **Status codes.** 400 for invalid input, 401 for a guest, 403 for a logged-in user who is not allowed to do something or when something is closed, 404 when something does not exist.
-- **Response format.** Every reponse that carries a message has the from `{ "message": "<text>" }`.
+- **Response format.** Error and info responses are `{ "message": "<text>" }`; a successful login returns `{}`.
 - **Guests.** Browsing results (stories 1 to 3) is open to everyone. Everything else needs a login. A guest gets 401 and "This screen is available to logged-in users only".
 - **Time.** All deadlines are decided by **server time** in UTC, never by the browser clock. A prediction is accepted only if the server time is strictly earlier than the scheduled start (T-1s accepted; T and T+1s rejected with 403 and "Predictions are closed"). Deadlines are shown to the player in local time with the zone, e.g. 15:00 CET.
 - **"One week after the end of the season"** always means one week after the scheduled start of the last race of the season (2026: 06.12.2026 13:00 UTC, so 13.12.2026 13:00 UTC). It applies to the champion bonus (story 7b) and to the closing of reopened champion predictions (story 4).
@@ -130,10 +130,27 @@ As a fan, I want to be able to use an account.
 
 - There is one form for a nickname and a PIN. If the nickname exists, the form logs in. If it does not, the form starts creating an account: 200 and "Repeat PIN", and the account exists only after the PIN is repeated correctly (201 and "Account created"). After that the player goes to the login window. A typo in a nickname therefore creates a new account, which is why the PIN is confirmed.
 - Nickname: 4 to 20 characters, unique regardless of letter case (JAN logs in to jan), shown as it was created. Letters (including Polish ones), digits and special characters are allowed; spaces and emoji are not (400 and "Nickname contains invalid characters"). HTML such as `<b>x</b>` is accepted and shown as plain text.
-- PIN: 4 to 8 characters, letters a-z and digits (400 and "PIN may contain only letters and digits"). Two different PINs: 400 and "The two PINs do not match"; nothing is saved and the nickname stays free. The PIN is stored hashed and never returned.
+- PIN: 4 to 8 characters, lowercase letters a-z and digits (400 and "PIN may contain only letters and digits"). Two different PINs: 400 and "The two PINs do not match"; nothing is saved and the nickname stays free. The PIN is stored hashed and never returned.
 - Login: valid nickname and PIN: 200 and the ranking page. Wrong PIN: 401 and "Invalid credentials".
 - Lockout: the 5th wrong attempt starts a 10 minute lockout of that nickname only. The 6th attempt, even with the correct PIN, gets 403 and "Account locked for 10 minutes". Attempts during the lockout do not extend it. After 10 minutes login works and the counter is reset. A correct login resets the counter at any time.
 - A forgotten PIN cannot be recovered; there is no "Forgot PIN" link.
+
+**API**
+
+- Method and path - POST /api/login-or-create-account
+- body fields: nickname: text, pin: text, pinRepeat: text (optional)
+- find the player by nickname (case-insensitive), then compare the PIN with the stored hash
+
+| Condition | Status | Response |
+| --- | --- | --- |
+| existing nickname, correct PIN | 200 | {} |
+| existing nickname, wrong PIN | 401 | Invalid credentials |
+| new nickname, no pinRepeat | 200 | Repeat PIN |
+| new nickname, PIN and pinRepeat are same | 201 | Account created |
+| new nickname, PIN and pinRepeat are different | 400 | The two PINs do not match |
+
+- After a successful login the client shows the ranking page.
+- If the nickname exists, `pinRepeat` is ignored and the request is treated as a login.
 
 ## 9. Limitations and ideas for later
 
