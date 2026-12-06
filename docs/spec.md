@@ -135,11 +135,13 @@ As a fan, I want to be able to use an account.
 - Lockout: the 5th wrong attempt starts a 10 minute lockout of that nickname only. The 6th attempt, even with the correct PIN, gets 403 and "Account locked for 10 minutes". Attempts during the lockout do not extend it. After 10 minutes login works and the counter is reset. A correct login resets the counter at any time.
 - A forgotten PIN cannot be recovered; there is no "Forgot PIN" link.
 
+**API**
+
 - Method and path - POST /api/login-or-create-account
 - body fields: nickname: text, pin: text, pinRepeat: text (optional)
 - find the player by nickname (case-insensitive), then compare the PIN with the stored hash
 
-| Condition | Status | Message |
+| Condition | Status | Response |
 | --- | --- | --- |
 | existing nickname, correct PIN | 200 | {} |
 | existing nickname, wrong PIN | 401 | Invalid credentials |
@@ -147,11 +149,8 @@ As a fan, I want to be able to use an account.
 | new nickname, PIN and pinRepeat are same | 201 | Account created |
 | new nickname, PIN and pinRepeat are different | 400 | The two PINs do not match |
 
-After a successful login the client shows the ranking page.
-
-**Open questions**
-
-- existing nickname with pinRepeat: what does the server do?
+- After a successful login the client shows the ranking page.
+- If the nickname exists, `pinRepeat` is ignored and the request is treated as a login.
 
 ## 9. Limitations and ideas for later
 
