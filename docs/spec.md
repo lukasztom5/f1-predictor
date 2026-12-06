@@ -130,10 +130,29 @@ As a fan, I want to be able to use an account.
 
 - There is one form for a nickname and a PIN. If the nickname exists, the form logs in. If it does not, the form starts creating an account: 200 and "Repeat PIN", and the account exists only after the PIN is repeated correctly (201 and "Account created"). After that the player goes to the login window. A typo in a nickname therefore creates a new account, which is why the PIN is confirmed.
 - Nickname: 4 to 20 characters, unique regardless of letter case (JAN logs in to jan), shown as it was created. Letters (including Polish ones), digits and special characters are allowed; spaces and emoji are not (400 and "Nickname contains invalid characters"). HTML such as `<b>x</b>` is accepted and shown as plain text.
-- PIN: 4 to 8 characters, letters a-z and digits (400 and "PIN may contain only letters and digits"). Two different PINs: 400 and "The two PINs do not match"; nothing is saved and the nickname stays free. The PIN is stored hashed and never returned.
+- PIN: 4 to 8 characters, lowercase letters a-z and digits (400 and "PIN may contain only letters and digits"). Two different PINs: 400 and "The two PINs do not match"; nothing is saved and the nickname stays free. The PIN is stored hashed and never returned.
 - Login: valid nickname and PIN: 200 and the ranking page. Wrong PIN: 401 and "Invalid credentials".
 - Lockout: the 5th wrong attempt starts a 10 minute lockout of that nickname only. The 6th attempt, even with the correct PIN, gets 403 and "Account locked for 10 minutes". Attempts during the lockout do not extend it. After 10 minutes login works and the counter is reset. A correct login resets the counter at any time.
 - A forgotten PIN cannot be recovered; there is no "Forgot PIN" link.
+
+- Method and path - POST /api/login-or-create-account
+- body fields: nickname: text, pin: text, pinRepeat: text (optional)
+- find the player by nickname (case-insensitive), then compare the PIN with the stored hash
+
+| Condition | Status | Message |
+| --- | --- | --- |
+| existing nickname, correct PIN | 200 | none |
+| existing nickname, wrong PIN | 401 | Invalid credentials |
+| new nickname, no pinRepeat | 200 | Repeat PIN |
+| new nickname, PIN and pinRepeat are same | 201 | Account created |
+| new nickname, PIN and pinRepeat are different | 400 | The two PINs do not match |
+
+- After a successful login the client shows the ranking page.
+
+**Open questions**
+
+- existing nickname with pinRepeat
+- response body on successful login
 
 ## 9. Limitations and ideas for later
 
