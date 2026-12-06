@@ -1,6 +1,6 @@
 import express from "express";
 import type Database from "better-sqlite3";
-import { hashPin } from "./auth/pin.js";
+import { hashPin, verifyPin } from "./auth/pin.js";
 
 export function createApp(db: Database.Database) {
   const app = express();
@@ -18,6 +18,14 @@ export function createApp(db: Database.Database) {
   });
 	
   app.post("/api/login-or-create-account", (req, res) => {
+    const player = db
+      .prepare("SELECT pin_hash FROM player WHERE normalized_nickname = ?")
+      .get(req.body.nickname.toLowerCase()) as { pin_hash: string } | undefined;
+
+    if (player && !verifyPin(req.body.pin, player.pin_hash)) {
+      res.status(401).json({ message: "Invalid credentials" });
+      return;
+    }
     if (req.body.pinRepeat !== undefined) {
       if (req.body.pin !== req.body.pinRepeat) {
         res.status(400).json({ message: "The two PINs do not match" });
