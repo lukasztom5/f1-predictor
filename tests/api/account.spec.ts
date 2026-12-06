@@ -39,3 +39,25 @@ test('Writes new nickname with different PIN and pinRepeat expects status 400 an
     expect(response.status()).toBe(400);
     expect(await response.json()).toEqual({ "message": "The two PINs do not match" });
 });
+
+test('Writes existing nickname and wrong PIN expects status 401 and "Invalid credentials"', async ({ request }) => {
+    const nickname = `user${Date.now()}`;
+    // First create the account
+    const response = await request.post('/api/login-or-create-account', {
+        data: {
+            nickname: nickname,
+            pin: 'abcd1234',
+            pinRepeat: 'abcd1234'
+        }
+    });
+    expect(response.status()).toBe(201);
+    // Then try to log in with the wrong PIN
+    const loginResponse = await request.post('/api/login-or-create-account', {
+        data: {
+            nickname: nickname,
+            pin: 'wrongpin'
+        }
+    });
+    expect(loginResponse.status()).toBe(401);
+    expect(await loginResponse.json()).toEqual({ "message": "Invalid credentials" });
+});
