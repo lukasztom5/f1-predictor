@@ -15,8 +15,13 @@ export function createApp() {
     .json({ message: "This screen is available to logged-in users only" });
   });
 	
-  app.post("/api/login-or-create-account", (_req, res) => {
-    res.status(200).json({ message: "Repeat PIN" });
+  app.post("/api/login-or-create-account", (req, res) => {
+  if (req.body.pinRepeat !== undefined) {
+    res.status(201).json({ message: "Account created" });
+    return;
+  }
+  res.status(200).json({ message: "Repeat PIN" });
   });
+
   return app;
 }
