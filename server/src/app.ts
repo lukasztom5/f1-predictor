@@ -30,7 +30,7 @@ export function createApp(db: Database.Database) {
       res.status(200).json({});
       return;
     }
-	if (req.body.pin.length < 4) {
+	if (req.body.pin.length < 4 || req.body.pin.length > 8) {
 	  res.status(400).json({ message: "PIN must be 4 to 8 characters long" });
 	  return;
 	}

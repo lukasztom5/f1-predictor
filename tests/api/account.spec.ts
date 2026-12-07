@@ -160,3 +160,17 @@ test("Writes nickname and a PIN being 4 to 8 characters length expects 200 and '
  
 });
 
+test("Writes nickname and too long PIN expects 400 and 'PIN must be 4 to 8 characters long'", async ({ request }) => {
+	
+	const nickname = `user${Date.now()}`;
+
+    const response = await request.post('/api/login-or-create-account', {
+        data: {
+            nickname: nickname,
+            pin: 'abcd12345',
+        }
+    });
+    expect(response.status()).toBe(400);
+    expect(await response.json()).toEqual({ message: "PIN must be 4 to 8 characters long" });	
+ 
+});
