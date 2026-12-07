@@ -34,6 +34,10 @@ export function createApp(db: Database.Database) {
 	  res.status(400).json({ message: "PIN must be 4 to 8 characters long" });
 	  return;
 	}
+	if (!/^[a-z0-9]+$/.test(req.body.pin)) {
+	  res.status(400).json({ message: "PIN may contain only letters and digits" });
+	  return;
+	}
     if (req.body.pinRepeat !== undefined) {
       if (req.body.pin !== req.body.pinRepeat) {
         res.status(400).json({ message: "The two PINs do not match" });
