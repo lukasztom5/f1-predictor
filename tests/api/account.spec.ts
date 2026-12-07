@@ -234,3 +234,19 @@ test("Writes nickname and PIN is 4 to 8 characters long with Polish letter expec
     expect(await response.json()).toEqual({ message: "PIN may contain only letters and digits" });	
  
 });
+
+test("Writes a nickname shorter than 4 characters expects 400 and 'Nickname must be 4 to 20 characters long", async ({ request }) => {
+	
+	const nickname = `abc`;
+
+    const response = await request.post('/api/login-or-create-account', {
+        data: {
+            nickname: nickname,
+            pin: 'abcd1234',
+        }
+    });
+    expect(response.status()).toBe(400);
+    expect(await response.json()).toEqual({ message: "Nickname must be 4 to 20 characters long" });	
+ 
+});
+
