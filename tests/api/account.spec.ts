@@ -17,7 +17,7 @@ test('Writes new nickname with PIN with pinRepeat expects status 201 and "Accoun
 
     const response = await request.post('/api/login-or-create-account', {
         data: {
-            nickname: `${nickname}`,
+            nickname: nickname,
             pin: 'abcd1234',
             pinRepeat: 'abcd1234'  
         }
@@ -31,7 +31,7 @@ test('Writes new nickname with different PIN and pinRepeat expects status 400 an
     const nickname = `user${Date.now()}`;
     const response = await request.post('/api/login-or-create-account', {
         data: {
-            nickname: `${nickname}`,
+            nickname: nickname,
             pin: 'abcd1234',
             pinRepeat: 'abcd1235'
         }
@@ -145,7 +145,7 @@ test("Writes nickname and too short PIN expects 400 and 'PIN must be 4 to 8 char
  
 });
 
-test("Writes nickname and a PIN being 4 to 8 characters length expects 200 and 'Repeat PIN'", async ({ request }) => {
+test("Writes nickname and a PIN of exactly 4 characters expects 200 and 'Repeat PIN'", async ({ request }) => {
 	
 	const nickname = `user${Date.now()}`;
 
