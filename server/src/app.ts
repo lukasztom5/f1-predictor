@@ -30,7 +30,7 @@ export function createApp(db: Database.Database) {
       res.status(200).json({});
       return;
     }
-	if (req.body.nickname.length < 4) {
+	if (req.body.nickname.length < 4 || req.body.nickname.length > 20) {
 	  res.status(400).json({ message: "Nickname must be 4 to 20 characters long" });
 	  return;
 	}
