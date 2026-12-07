@@ -189,3 +189,48 @@ test("Writes nickname and PIN is 4 to 8 characters long with uppercase letter ex
     expect(await response.json()).toEqual({ message: "PIN may contain only letters and digits" });	
  
 });
+
+test("Writes nickname and PIN is 4 to 8 characters long with space expects 400 and 'PIN may contain only letters and digits'", async ({ request }) => {
+	
+	const nickname = `user${Date.now()}`;
+
+    const response = await request.post('/api/login-or-create-account', {
+        data: {
+            nickname: nickname,
+            pin: 'abcd 1',
+        }
+    });
+    expect(response.status()).toBe(400);
+    expect(await response.json()).toEqual({ message: "PIN may contain only letters and digits" });	
+ 
+});
+
+test("Writes nickname and PIN is 4 to 8 characters long with special character expects 400 and 'PIN may contain only letters and digits'", async ({ request }) => {
+	
+	const nickname = `user${Date.now()}`;
+
+    const response = await request.post('/api/login-or-create-account', {
+        data: {
+            nickname: nickname,
+            pin: 'abcd!1',
+        }
+    });
+    expect(response.status()).toBe(400);
+    expect(await response.json()).toEqual({ message: "PIN may contain only letters and digits" });	
+ 
+});
+
+test("Writes nickname and PIN is 4 to 8 characters long with Polish letter expects 400 and 'PIN may contain only letters and digits'", async ({ request }) => {
+	
+	const nickname = `user${Date.now()}`;
+
+    const response = await request.post('/api/login-or-create-account', {
+        data: {
+            nickname: nickname,
+            pin: 'abcdł1',
+        }
+    });
+    expect(response.status()).toBe(400);
+    expect(await response.json()).toEqual({ message: "PIN may contain only letters and digits" });	
+ 
+});
