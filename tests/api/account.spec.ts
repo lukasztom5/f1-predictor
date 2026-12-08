@@ -369,3 +369,36 @@ test("Writes nickname is 4 to 20 characters long with HTML pattern and PIN is 4 
     expect(await response.json()).toEqual({ message: "Repeat PIN" });	
  
 });
+
+test("Writes nickname and PIN when account is locked expects 403 and 'Account locked for 10 minutes'", async ({ request }) => {
+	const nickname = `user${Date.now()}`;
+
+    const createResponse = await request.post('/api/login-or-create-account', {
+        data: {
+            nickname: nickname,
+            pin: 'abcd1234',
+            pinRepeat: 'abcd1234'  
+        }
+    });
+    expect(createResponse.status()).toBe(201);
+	
+	for(let attempt = 0; attempt < 5; attempt++){
+		const wrongPinResponse = await request.post('/api/login-or-create-account', {
+			data: {
+				nickname: nickname,
+				pin: 'abcd',
+			}
+		});		
+		expect(wrongPinResponse.status()).toBe(401);		
+	}
+	
+	const lockedResponse = await request.post('/api/login-or-create-account', {
+        data: {
+            nickname: nickname,
+            pin: 'abcd1234',
+        }
+    });
+    expect(lockedResponse.status()).toBe(403);
+    expect(await lockedResponse.json()).toEqual({ message: "Account locked for 10 minutes" });		
+
+});
