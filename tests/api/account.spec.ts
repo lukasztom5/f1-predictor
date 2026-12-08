@@ -402,3 +402,54 @@ test("Writes nickname and PIN when account is locked expects 403 and 'Account lo
     expect(await lockedResponse.json()).toEqual({ message: "Account locked for 10 minutes" });		
 
 });
+
+test("Writes a correct PIN after four wrong ones and resets the failed attempts", async ({ request }) => {
+	const nickname = `user${Date.now()}`;
+
+    const createResponse = await request.post('/api/login-or-create-account', {
+        data: {
+            nickname: nickname,
+            pin: 'abcd1234',
+            pinRepeat: 'abcd1234'  
+        }
+    });
+    expect(createResponse.status()).toBe(201);
+	
+	for(let attempt = 0; attempt < 4; attempt++){
+		const firstWrongPinResponse = await request.post('/api/login-or-create-account', {
+			data: {
+				nickname: nickname,
+				pin: 'abcd',
+			}
+		});		
+		expect(firstWrongPinResponse.status()).toBe(401);		
+	}
+	
+    const firstCorrectResponse = await request.post('/api/login-or-create-account', {
+        data: {
+            nickname: nickname,
+            pin: 'abcd1234',
+        }
+    });
+    expect(firstCorrectResponse.status()).toBe(200);	
+    expect(await firstCorrectResponse.json()).toEqual({}); 
+
+	for(let attempt = 0; attempt < 4; attempt++){
+		const secondWrongPinResponse = await request.post('/api/login-or-create-account', {
+			data: {
+				nickname: nickname,
+				pin: 'abcd',
+			}
+		});		
+		expect(secondWrongPinResponse.status()).toBe(401);		
+	}
+
+    const secondCorrectResponse = await request.post('/api/login-or-create-account', {
+        data: {
+            nickname: nickname,
+            pin: 'abcd1234',
+        }
+    });
+    expect(secondCorrectResponse.status()).toBe(200);	
+    expect(await secondCorrectResponse.json()).toEqual({}); 	
+});

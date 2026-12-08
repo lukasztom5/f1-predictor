@@ -12,63 +12,83 @@ export function createApp(db: Database.Database) {
   });
 
   app.get("/api/ranking/:season", (_req, res) => {
-  res
-    .status(401)
-    .json({ message: "This screen is available to logged-in users only" });
+    res
+      .status(401)
+      .json({ message: "This screen is available to logged-in users only" });
   });
-	
+
   app.post("/api/login-or-create-account", (req, res) => {
     const player = db
-      .prepare("SELECT id, pin_hash, failed_attempts, locked_until FROM player WHERE normalized_nickname = ?")
-      .get(req.body.nickname.toLowerCase()) as { id: number; pin_hash: string; failed_attempts: number; locked_until: number | null } | undefined;
-	
-	if (player && player.locked_until !== null) {
-	  res.status(403).json({ message: "Account locked for 10 minutes" });
-	  return;
-	}
+      .prepare(
+        "SELECT id, pin_hash, failed_attempts, locked_until FROM player WHERE normalized_nickname = ?",
+      )
+      .get(req.body.nickname.toLowerCase()) as
+      | {
+          id: number;
+          pin_hash: string;
+          failed_attempts: number;
+          locked_until: number | null;
+        }
+      | undefined;
+
+    if (player && player.locked_until !== null) {
+      res.status(403).json({ message: "Account locked for 10 minutes" });
+      return;
+    }
 
     if (player && !verifyPin(req.body.pin, player.pin_hash)) {
       const failedAttempts = player.failed_attempts + 1;
-	  const lockedUntil = failedAttempts >= 5 ? Date.now() + 10 * 60 * 1000 : null;
-	  db.prepare("UPDATE player SET failed_attempts = ?, locked_until = ? WHERE id = ?")
-	    .run(failedAttempts, lockedUntil, player.id);
+      const lockedUntil =
+        failedAttempts >= 5 ? Date.now() + 10 * 60 * 1000 : null;
+      db.prepare(
+        "UPDATE player SET failed_attempts = ?, locked_until = ? WHERE id = ?",
+      ).run(failedAttempts, lockedUntil, player.id);
       res.status(401).json({ message: "Invalid credentials" });
       return;
     }
     if (player) {
-      res.status(200).json({});
+	  db.prepare("UPDATE player SET failed_attempts = 0 WHERE id = ?").run(player.id);
+	  res.status(200).json({});
+	  return;
+	}
+    if (req.body.nickname.length < 4 || req.body.nickname.length > 20) {
+      res
+        .status(400)
+        .json({ message: "Nickname must be 4 to 20 characters long" });
       return;
     }
-	if (req.body.nickname.length < 4 || req.body.nickname.length > 20) {
-	  res.status(400).json({ message: "Nickname must be 4 to 20 characters long" });
-	  return;
-	}
-	if (/[\s\p{Extended_Pictographic}]/u.test(req.body.nickname)) {
-	  res.status(400).json({ message: "Nickname contains invalid characters" });
-	  return;
-	}
+    if (/[\s\p{Extended_Pictographic}]/u.test(req.body.nickname)) {
+      res.status(400).json({ message: "Nickname contains invalid characters" });
+      return;
+    }
 
-	if (req.body.pin.length < 4 || req.body.pin.length > 8) {
-	  res.status(400).json({ message: "PIN must be 4 to 8 characters long" });
-	  return;
-	}
-	if (!/^[a-z0-9]+$/.test(req.body.pin)) {
-	  res.status(400).json({ message: "PIN may contain only letters and digits" });
-	  return;
-	}
+    if (req.body.pin.length < 4 || req.body.pin.length > 8) {
+      res.status(400).json({ message: "PIN must be 4 to 8 characters long" });
+      return;
+    }
+    if (!/^[a-z0-9]+$/.test(req.body.pin)) {
+      res
+        .status(400)
+        .json({ message: "PIN may contain only letters and digits" });
+      return;
+    }
     if (req.body.pinRepeat !== undefined) {
       if (req.body.pin !== req.body.pinRepeat) {
         res.status(400).json({ message: "The two PINs do not match" });
         return;
       }
       db.prepare(
-        "INSERT INTO player (nickname, normalized_nickname, pin_hash) VALUES (?, ?, ?)"
-      ).run(req.body.nickname, req.body.nickname.toLowerCase(), hashPin(req.body.pin));
+        "INSERT INTO player (nickname, normalized_nickname, pin_hash) VALUES (?, ?, ?)",
+      ).run(
+        req.body.nickname,
+        req.body.nickname.toLowerCase(),
+        hashPin(req.body.pin),
+      );
       res.status(201).json({ message: "Account created" });
       return;
     }
     res.status(200).json({ message: "Repeat PIN" });
   });
-  
+
   return app;
 }
