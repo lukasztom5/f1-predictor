@@ -2,7 +2,9 @@ CREATE TABLE player (
 	id INTEGER PRIMARY KEY,
 	nickname TEXT NOT NULL,
 	normalized_nickname TEXT UNIQUE NOT NULL,
-	pin_hash TEXT NOT NULL
+	pin_hash TEXT NOT NULL,
+	failed_attempts INTEGER NOT NULL DEFAULT 0,
+	locked_until INTEGER
 );
 
 CREATE TABLE race (
