@@ -19,10 +19,19 @@ export function createApp(db: Database.Database) {
 	
   app.post("/api/login-or-create-account", (req, res) => {
     const player = db
-      .prepare("SELECT pin_hash FROM player WHERE normalized_nickname = ?")
-      .get(req.body.nickname.toLowerCase()) as { pin_hash: string } | undefined;
+      .prepare("SELECT id, pin_hash, failed_attempts, locked_until FROM player WHERE normalized_nickname = ?")
+      .get(req.body.nickname.toLowerCase()) as { id: number; pin_hash: string; failed_attempts: number; locked_until: number | null } | undefined;
+	
+	if (player && player.locked_until !== null) {
+	  res.status(403).json({ message: "Account locked for 10 minutes" });
+	  return;
+	}
 
     if (player && !verifyPin(req.body.pin, player.pin_hash)) {
+      const failedAttempts = player.failed_attempts + 1;
+	  const lockedUntil = failedAttempts >= 5 ? Date.now() + 10 * 60 * 1000 : null;
+	  db.prepare("UPDATE player SET failed_attempts = ?, locked_until = ? WHERE id = ?")
+	    .run(failedAttempts, lockedUntil, player.id);
       res.status(401).json({ message: "Invalid credentials" });
       return;
     }
@@ -38,6 +47,7 @@ export function createApp(db: Database.Database) {
 	  res.status(400).json({ message: "Nickname contains invalid characters" });
 	  return;
 	}
+
 	if (req.body.pin.length < 4 || req.body.pin.length > 8) {
 	  res.status(400).json({ message: "PIN must be 4 to 8 characters long" });
 	  return;
