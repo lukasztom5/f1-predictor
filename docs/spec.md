@@ -128,7 +128,7 @@ Issues: *Account creation* and *Login and lockout*
 
 As a fan, I want to be able to use an account.
 
-- There is one form for a nickname and a PIN. If the nickname exists, the form logs in. If it does not, the form starts creating an account: 200 and "Repeat PIN", and the account exists only after the PIN is repeated correctly (201 and "Account created"). After that the player goes to the login window. A typo in a nickname therefore creates a new account, which is why the PIN is confirmed;
+- There is one form for a nickname and a PIN. If the nickname exists, the form logs in. If it does not, the form starts creating an account: 200 and "Repeat PIN", and the account exists only after the PIN is repeated correctly (201 and "Account created"). After that the player goes to the login window. A typo in a nickname therefore creates a new account, which is why the PIN is confirmed.
 - Nickname: 4 to 20 characters, unique regardless of letter case (JAN logs in to jan), shown as it was created. Letters (including Polish ones), digits and special characters are allowed; spaces and emoji are not (400 and "Nickname contains invalid characters"). HTML such as `<b>x</b>` is accepted and shown as plain text.
 - PIN: 4 to 8 characters (400 and "PIN must be 4 to 8 characters long"), lowercase letters a-z and digits (400 and "PIN may contain only letters and digits"). Two different PINs: 400 and "The two PINs do not match"; nothing is saved and the nickname stays free. The PIN is stored hashed and never returned.
 - Login: valid nickname and PIN: 200 and the ranking page. Wrong PIN: 401 and "Invalid credentials".
@@ -151,10 +151,13 @@ As a fan, I want to be able to use an account.
 | new nickname, PIN length less than 4 | 400 | PIN must be 4 to 8 characters long |
 | new nickname, PIN length more than 8 | 400 | PIN must be 4 to 8 characters long |
 | new nickname, PIN with anything other than lowercase letters a-z and digits (e.g. uppercase letter, space, special character, Polish letter) | 400 | PIN may contain only letters and digits |
+| new nickname with length less than 4 | 400 | Nickname must be 4 to 20 characters long |
+| new nickname with length more than 20 | 400 | Nickname must be 4 to 20 characters long |
+| new nickname with an emoji or space | 400 | Nickname contains invalid characters |
 
 - After a successful login the client shows the ranking page.
 - If the nickname exists, `pinRepeat` is ignored and the request is treated as a login.
-- Length is checked before characters, a PIN that breaks both rules gets the length message.
+- The nickname is validated before the PIN. For each field the length is checked before characters e.g. PIN that is too short and has an uppercase letter gets the length message.
 
 **Open questions:**
 
@@ -165,10 +168,12 @@ As a fan, I want to be able to use an account.
 Issue: *Limitations and out-of-scope ideas*
 
 Known limitations:
-- formation lap or a delayed start: predicting closes at the scheduled time, not at the actual start,
-- someone else's nickname can be locked with wrong PINs,
-- a driver who withdraws before the start after being predicted gives 0 points; the player can change the prediction only until the start,
-- no PIN recovery,
+- formation lap or a delayed start: predicting closes at the scheduled time, not at the actual start.
+- someone else's nickname can be locked with wrong PINs.
+- a driver who withdraws before the start after being predicted gives 0 points; the player can change the prediction only until the start.
+- no PIN recovery.
 - a prediction sent at T-1s in the browser may reach the server at T+0.3s and be rejected.
+- The nickname check uses `\s`, so it rejects every white-space character (e.g. a tab), not only the space named in the Issue.
+- The nickname check uses `Extended_Pictographic`, so it also rejects a few ordinary symbols (e.g. ©) that the Issue counts as allowed special characters.
 
 Ideas for later: notifications, statistics (e.g. podium probability).
