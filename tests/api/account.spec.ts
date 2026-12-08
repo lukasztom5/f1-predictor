@@ -325,3 +325,47 @@ test("Writes nickname is 4 to 20 characters long with emoji and PIN is 4 to 8 ch
  
 });
 
+test("Writes nickname is 4 to 20 characters long with Polish letter and PIN is 4 to 8 characters length expects 200 and 'Repeat PIN'", async ({ request }) => {
+	
+	const nickname = `abcdł`;
+
+    const response = await request.post('/api/login-or-create-account', {
+        data: {
+            nickname: nickname,
+            pin: 'abcd1234',
+        }
+    });
+    expect(response.status()).toBe(200);
+    expect(await response.json()).toEqual({ message: "Repeat PIN" });	
+ 
+});
+
+test("Writes nickname is 4 to 20 characters long with special character and PIN is 4 to 8 characters length expects 200 and 'Repeat PIN'", async ({ request }) => {
+	
+	const nickname = `abcd!`;
+
+    const response = await request.post('/api/login-or-create-account', {
+        data: {
+            nickname: nickname,
+            pin: 'abcd1234',
+        }
+    });
+    expect(response.status()).toBe(200);
+    expect(await response.json()).toEqual({ message: "Repeat PIN" });	
+ 
+});
+
+test("Writes nickname is 4 to 20 characters long with HTML pattern and PIN is 4 to 8 characters length expects 200 and 'Repeat PIN'", async ({ request }) => {
+	
+	const nickname = `<b>abcd</b>`;
+
+    const response = await request.post('/api/login-or-create-account', {
+        data: {
+            nickname: nickname,
+            pin: 'abcd1234',
+        }
+    });
+    expect(response.status()).toBe(200);
+    expect(await response.json()).toEqual({ message: "Repeat PIN" });	
+ 
+});
