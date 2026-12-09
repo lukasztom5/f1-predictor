@@ -37,6 +37,7 @@ export function createApp(db: Database.Database) {
     }
 
     if (player && !verifyPin(req.body.pin, player.pin_hash)) {
+
       const failedAttempts = player.failed_attempts + 1;
       const lockedUntil =
         failedAttempts >= 5 ? Date.now() + 10 * 60 * 1000 : null;

@@ -453,3 +453,27 @@ test("Writes a correct PIN after four wrong ones and resets the failed attempts"
     expect(secondCorrectResponse.status()).toBe(200);	
     expect(await secondCorrectResponse.json()).toEqual({}); 	
 });
+
+test("Writes existing nickname with a too short PIN expects 401 and 'Invalid credentials'", async ({ request }) => {
+	const nickname = `user${Date.now()}`;
+
+    const createResponse = await request.post('/api/login-or-create-account', {
+        data: {
+            nickname: nickname,
+            pin: 'abcd1234',
+            pinRepeat: 'abcd1234'  
+        }
+    });
+    expect(createResponse.status()).toBe(201);
+	
+	const loginResponse = await request.post('/api/login-or-create-account', {
+		data: {
+            nickname: nickname,
+            pin: 'abc',		
+		}
+	});
+	expect(loginResponse.status()).toBe(401);
+	expect(await loginResponse.json()).toEqual({ message: "Invalid credentials" });
+
+
+});
