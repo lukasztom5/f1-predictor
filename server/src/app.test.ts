@@ -1,0 +1,55 @@
+import { afterEach, describe, it, expect } from "vitest";
+import type { AddressInfo } from "node:net";
+import type { Server } from "node:http";
+import { createApp } from "./app.js";
+import { createDatabase } from "./db/database.js";
+
+let server: Server;
+
+afterEach(() => {
+  server.close();
+});
+
+function startApp(getTime: () => number): string {
+  const db = createDatabase(":memory:");
+  server = createApp(db, getTime).listen(0);
+  const { port } = server.address() as AddressInfo;
+  return `http://localhost:${port}/api/login-or-create-account`;
+}
+
+async function post(url: string, data: object) {
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  return { status: response.status, body: await response.json() };
+}
+
+describe("createApp", () => {
+	it("Lets a locked player log in again exactly 10 minutes after the lockout began", async () => {
+	
+		let currentTime = 1000000;
+		let url = startApp(() => currentTime);
+		const created = await post(url, { nickname: "jankowalski", pin: "abcd1234", pinRepeat: "abcd1234" });
+
+		expect(created.status).toBe(201);
+		
+		for (let attempt = 0; attempt < 5; attempt++){
+			const wrongPIN = await post(url, { nickname: "jankowalski", pin: "abcd" });
+			expect(wrongPIN.status).toBe(401);				
+		
+		}
+		
+		const correctPIN = await post(url, { nickname: "jankowalski", pin: "abcd1234" });
+		expect(correctPIN.status).toBe(403);			
+
+		currentTime += 10 * 60 * 1000;
+
+		const afterLockout = await post(url, { nickname: "jankowalski", pin: "abcd1234" });		
+		expect(afterLockout.status).toBe(200);
+		expect(afterLockout.body).toEqual({});
+		
+		
+	});
+});
