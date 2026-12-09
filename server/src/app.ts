@@ -3,7 +3,7 @@ import type Database from "better-sqlite3";
 import { hashPin, verifyPin } from "./auth/pin.js";
 import { isLocked } from "./auth/lockout.js"
 
-export function createApp(db: Database.Database) {
+export function createApp(db: Database.Database, now: () => number = Date.now) {
   const app = express();
 
   app.use(express.json());
@@ -32,7 +32,7 @@ export function createApp(db: Database.Database) {
         }
       | undefined;
 
-    if (player && isLocked(player.locked_until, Date.now())) {
+    if (player && isLocked(player.locked_until, now())) {
       res.status(403).json({ message: "Account locked for 10 minutes" });
       return;
     }
@@ -40,7 +40,7 @@ export function createApp(db: Database.Database) {
     if (player && !verifyPin(req.body.pin, player.pin_hash)) {
       const failedAttempts = player.failed_attempts + 1;
       const lockedUntil =
-        failedAttempts >= 5 ? Date.now() + 10 * 60 * 1000 : null;
+        failedAttempts >= 5 ? now() + 10 * 60 * 1000 : null;
       db.prepare(
         "UPDATE player SET failed_attempts = ?, locked_until = ? WHERE id = ?",
       ).run(failedAttempts, lockedUntil, player.id);
