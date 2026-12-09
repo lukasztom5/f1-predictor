@@ -6,6 +6,7 @@ import { isLocked } from "./auth/lockout.js"
 export function createApp(db: Database.Database, now: () => number = Date.now) {
   const app = express();
 
+  
   app.use(express.json());
 
   app.get("/health", (_req, res) => {
@@ -19,6 +20,7 @@ export function createApp(db: Database.Database, now: () => number = Date.now) {
   });
 
   app.post("/api/login-or-create-account", (req, res) => {
+	const currentTime = now();
     const player = db
       .prepare(
         "SELECT id, pin_hash, failed_attempts, locked_until FROM player WHERE normalized_nickname = ?",
@@ -32,7 +34,11 @@ export function createApp(db: Database.Database, now: () => number = Date.now) {
         }
       | undefined;
 
-    if (player && isLocked(player.locked_until, now())) {
+	if (player && player.locked_until !== null && !isLocked(player.locked_until, currentTime)) {
+	  player.failed_attempts = 0;
+	  player.locked_until = null;
+	}
+    if (player && isLocked(player.locked_until, currentTime)) {
       res.status(403).json({ message: "Account locked for 10 minutes" });
       return;
     }
@@ -40,7 +46,7 @@ export function createApp(db: Database.Database, now: () => number = Date.now) {
     if (player && !verifyPin(req.body.pin, player.pin_hash)) {
       const failedAttempts = player.failed_attempts + 1;
       const lockedUntil =
-        failedAttempts >= 5 ? now() + 10 * 60 * 1000 : null;
+        failedAttempts >= 5 ? currentTime + 10 * 60 * 1000 : null;
       db.prepare(
         "UPDATE player SET failed_attempts = ?, locked_until = ? WHERE id = ?",
       ).run(failedAttempts, lockedUntil, player.id);
@@ -48,7 +54,7 @@ export function createApp(db: Database.Database, now: () => number = Date.now) {
       return;
     }
     if (player) {
-	  db.prepare("UPDATE player SET failed_attempts = 0 WHERE id = ?").run(player.id);
+	  db.prepare("UPDATE player SET failed_attempts = 0, locked_until = NULL WHERE id = ?").run(player.id);
 	  res.status(200).json({});
 	  return;
 	}

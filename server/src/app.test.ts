@@ -26,30 +26,60 @@ async function post(url: string, data: object) {
   return { status: response.status, body: await response.json() };
 }
 
+async function lockAccount(url: string, nickname: string){
+	const created = await post(url, { nickname: nickname, pin: "abcd1234", pinRepeat: "abcd1234" });
+	expect(created.status).toBe(201);
+	
+	for (let attempt = 0; attempt < 5; attempt++){
+		const wrongPIN = await post(url, { nickname: nickname, pin: "abcd" });
+		expect(wrongPIN.status).toBe(401);				
+	}	
+	
+}
+
 describe("createApp", () => {
 	it("Lets a locked player log in again exactly 10 minutes after the lockout began", async () => {
 	
 		let currentTime = 1000000;
 		let url = startApp(() => currentTime);
-		const created = await post(url, { nickname: "jankowalski", pin: "abcd1234", pinRepeat: "abcd1234" });
+		
+		await lockAccount(url, "jankowalski")
 
-		expect(created.status).toBe(201);
 		
-		for (let attempt = 0; attempt < 5; attempt++){
-			const wrongPIN = await post(url, { nickname: "jankowalski", pin: "abcd" });
-			expect(wrongPIN.status).toBe(401);				
+		const correctPIN = await post(url, { nickname: "jankowalski", pin: "abcd1234" });
+		expect(correctPIN.status).toBe(403);			
+
+		currentTime += 10 * 60 * 1000;
 		
-		}
+		const afterLockout = await post(url, { nickname: "jankowalski", pin: "abcd1234" });		
+		expect(afterLockout.status).toBe(200);
+		expect(afterLockout.body).toEqual({});
+			
+	});
+	
+	it("Resets the failed attempts once the lockout has ended", async () => {	
+	
+		let currentTime = 1000000;
+		let url = startApp(() => currentTime);
+		
+		await lockAccount(url, "jankowalski")
+
 		
 		const correctPIN = await post(url, { nickname: "jankowalski", pin: "abcd1234" });
 		expect(correctPIN.status).toBe(403);			
 
 		currentTime += 10 * 60 * 1000;
 
+		const wrongPIN = await post(url, { nickname: "jankowalski", pin: "abcd" });		
+		expect(wrongPIN.status).toBe(401);
+		
 		const afterLockout = await post(url, { nickname: "jankowalski", pin: "abcd1234" });		
 		expect(afterLockout.status).toBe(200);
 		expect(afterLockout.body).toEqual({});
-		
-		
-	});
+			
+	});	
+	
+	
+	
+	
 });
