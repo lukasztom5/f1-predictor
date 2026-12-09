@@ -1,6 +1,7 @@
 import express from "express";
 import type Database from "better-sqlite3";
 import { hashPin, verifyPin } from "./auth/pin.js";
+import { isLocked } from "./auth/lockout.js"
 
 export function createApp(db: Database.Database) {
   const app = express();
@@ -31,13 +32,12 @@ export function createApp(db: Database.Database) {
         }
       | undefined;
 
-    if (player && player.locked_until !== null) {
+    if (player && isLocked(player.locked_until, Date.now())) {
       res.status(403).json({ message: "Account locked for 10 minutes" });
       return;
     }
 
     if (player && !verifyPin(req.body.pin, player.pin_hash)) {
-
       const failedAttempts = player.failed_attempts + 1;
       const lockedUntil =
         failedAttempts >= 5 ? Date.now() + 10 * 60 * 1000 : null;
