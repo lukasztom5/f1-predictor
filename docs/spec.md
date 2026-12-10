@@ -154,14 +154,14 @@ As a fan, I want to be able to use an account.
 | new nickname with length less than 4 | 400 | Nickname must be 4 to 20 characters long |
 | new nickname with length more than 20 | 400 | Nickname must be 4 to 20 characters long |
 | new nickname with an emoji or space | 400 | Nickname contains invalid characters |
+| existing nickname, wrong PIN (attemps 1 to 5) | 401 | Invalid credentials |
+| existing nickname, locked (after th 5th wrong PIN), any PIN | 403 | "Account locked for 10 minutes" |
 
 - After a successful login the client shows the ranking page.
 - If the nickname exists, `pinRepeat` is ignored and the request is treated as a login.
 - The nickname is validated before the PIN. For each field the length is checked before characters e.g. PIN that is too short and has an uppercase letter gets the length message.
-
-**Open questions:**
-
-- Existing nickname with an invalid PIN (e.g. too short): 400 or 401 "Invalid credentials"?
+- Each wrong PIN increments the nickname's counter; a correct login resets it; the 5th wrong PIN starts a 10-minute lockout.
+- Format validation applies only when creating an account; for an existing nickname any PIN that does not match is a wrong PIN (401) and counts as a failed attempt.
 
 ## 9. Limitations and ideas for later
 

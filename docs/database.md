@@ -4,12 +4,14 @@ This is a SQLite database with tables (players, races, official results, race pr
 
 Tables:
 
-- player - all players accounts
+- player - all players accounts, with the lockout state
 	Columns:
 		- id - primary key, INTEGER
 		- nickname - TEXT, NOT NULL
 		- normalized_nickname - TEXT, unique, NOT NULL
 		- pin_hash - TEXT, NOT NULL
+		- failed_attempts INTEGER, NOT NULL, DEFAULT 0; the number of wrong PINs in a row
+		- locked_until INTEGER, nullable; the end of the lockout in milliseconds since the epoch (UTC); NULL means the account is not locked.
 		
 - race - table about race details
 	Columns:
@@ -52,8 +54,10 @@ Tables:
 Design decisions:
 	- A player's result for a race is stored as one row (prediction.points, count_hits). The season total is calculated by a query, so a corrected race result only requires recalculating the rows of that one race.
 	- The `points` and `count_hits` columns are NULL until the race has been scored. 0 when it has been scored and the player earned nothing.
-	- The application calculates normalized nickname (lower case, without Polish diacritics). The database only enforces that it is unique. SQLite's built-in functions do not handle Polish characters, so the rule lives in code, where it has unit tests.
+	- The application calculates normalized nickname (JavaScript toLowerCase(), which also handles Polish letters). The database only enforces that it is unique. SQLite's built-in functions do not handle Polish characters, so the rule lives in code, where it has unit tests.
 	- The `race_time` column is stored in milliseconds, UTC.
 	- The application validates that a driver does not appear twice in one prediction, and that a champion prediction is not empty.
 	- The `driver` and `team` columns are nullable, because a player may predict only one of the champions.
 	- Foreign keys are enforced with PRAGMA foreign_keys = ON, which has to be run on every connection (SQLite has it off by default).
+	- The table `player` has the columns `failed_attempts` and `locked_until`; the lockout state is one fact per player, so it lives in the same row.
+	

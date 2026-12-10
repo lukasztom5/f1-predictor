@@ -49,4 +49,16 @@ describe("database constraints", () => {
 			db.prepare("INSERT INTO player (nickname, normalized_nickname, pin_hash) VALUES ('JanKowalski', 'jankowalski', 'hash')").run();	
 		}).toThrow(/UNIQUE constraint failed/);
 	});
+	
+	it("Gives a new player no failed attempts and no lockout", () => {
+		const db = createDatabase(":memory:");	
+		
+		db.prepare("INSERT INTO player (nickname, normalized_nickname, pin_hash) VALUES ('JanKOWALSKI', 'jankowalski', 'hash')").run();	
+		
+		const row = db.prepare("SELECT failed_attempts, locked_until FROM player WHERE normalized_nickname='jankowalski'").get() as { failed_attempts: number; locked_until: number | null };
+		
+		expect(row.failed_attempts).toBe(0);
+		expect(row.locked_until).toBe(null);		
+		
+	});
 });
