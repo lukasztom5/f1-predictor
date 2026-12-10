@@ -44,7 +44,6 @@ describe("createApp", () => {
 		let url = startApp(() => currentTime);
 		
 		await lockAccount(url, "jankowalski")
-
 		
 		const correctPIN = await post(url, { nickname: "jankowalski", pin: "abcd1234" });
 		expect(correctPIN.status).toBe(403);			
@@ -63,7 +62,6 @@ describe("createApp", () => {
 		let url = startApp(() => currentTime);
 		
 		await lockAccount(url, "jankowalski")
-
 		
 		const correctPIN = await post(url, { nickname: "jankowalski", pin: "abcd1234" });
 		expect(correctPIN.status).toBe(403);			
@@ -79,7 +77,25 @@ describe("createApp", () => {
 			
 	});	
 	
+		it("Attempt during lockout does not extend the lockout", async () => {	
 	
-	
+		let currentTime = 1000000;
+		let url = startApp(() => currentTime);
+		
+		await lockAccount(url, "jankowalski")
+		
+		
+		currentTime += 5 * 60 * 1000;
+
+		const wrongPIN = await post(url, { nickname: "jankowalski", pin: "abcd" });		
+		expect(wrongPIN.status).toBe(403);		
+			
+		currentTime += 5 * 60 * 1000;
+		
+		const correctPIN = await post(url, { nickname: "jankowalski", pin: "abcd1234" });
+		expect(correctPIN.status).toBe(200);
+		expect(correctPIN.body).toEqual({});	
+			
+	});	
 	
 });
