@@ -1,0 +1,30 @@
+name: Vitest and Playwright test for API
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Repository checkout
+        uses: actions/checkout@v4
+
+      - name: Node.js installation
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24  
+          cache: npm
+          
+      - name: Install dependencies
+        run: npm ci
+        
+      - name: Vitest tests running
+        run: npm test --workspace server
+        
+      - name: Playwright tests running
+        run: npx playwright test
