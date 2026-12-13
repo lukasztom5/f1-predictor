@@ -24,14 +24,14 @@ export class AccountFormPage {
 		await this.page.goto("/");
 	}
 	
-	async submitCredentials(nickname : string, pin : string){
+	async submitCredentials(nickname : string , pin : string){
 		await this.nickname.fill(nickname);
 		await this.pin.fill(pin);
 		await this.submitButton.click();
 		
 	}
 	
-	async confirmPin(pin : string) {
+	async confirmPin(pin : string ) {
 		await this.repeatPin.fill(pin);		
 		await this.submitButton.click();
 		
