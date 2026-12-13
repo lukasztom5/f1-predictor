@@ -163,6 +163,20 @@ As a fan, I want to be able to use an account.
 - Each wrong PIN increments the nickname's counter; a correct login resets it; the 5th wrong PIN starts a 10-minute lockout.
 - Format validation applies only when creating an account; for an existing nickname any PIN that does not match is a wrong PIN (401) and counts as a failed attempt.
 
+**Screen**
+
+- The form has the fields Nickname and PIN, and the field Repeat PIN, which appears after the server answers "Repeat PIN". The button is labelled "Submit".
+- The message from the server is shown under the button, in an element with the role `status`.
+- After a successful login the form is replaced by the heading "Season ranking" (placeholder until the ranking screen exists).
+- After "Account created" the form returns to its initial state (empty fields, no "Repeat PIN" field).
+- E2E scenarios:
+   - Login: an existing user enters the nickname and the correct PIN and submits; the heading "Season ranking" is visible.
+   - Account creation: a new user enters the nickname and a PIN and submits; the field "Repeat PIN" appears; the user enters the same PIN and submits; the message "Account created" is visible and the form is empty again.
+   - Wrong PIN: an existing user enters the nickname and a wrong PIN and submits; the message "Invalid credentials" is visible.
+   
+In the E2E tests the existing user is created through the API in the test setup.
+
+
 ## 9. Limitations and ideas for later
 
 Issue: *Limitations and out-of-scope ideas*
