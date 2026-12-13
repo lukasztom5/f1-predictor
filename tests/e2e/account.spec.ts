@@ -1,0 +1,23 @@
+import { test, expect } from '@playwright/test'
+import { AccountFormPage } from './account-form.page.js'
+
+test('Logs in an existing user and shows the season ranking', async ({ page, request }) => {
+	const nickname = `user${Date.now()}`;
+	const pin = 'abcd1234';
+
+    const response = await request.post('/api/login-or-create-account', {
+        data: {
+            nickname: nickname,
+            pin: pin, 
+			pinRepeat: pin 
+        }
+    });
+    expect(response.status()).toBe(201);
+
+	const accountPage = new AccountFormPage(page);
+	await accountPage.goto();
+	await accountPage.submitCredentials(nickname, pin);
+	await expect(accountPage.heading).toBeVisible();
+
+
+});
