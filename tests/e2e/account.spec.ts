@@ -39,3 +39,25 @@ test('Creates a new account in two steps and resets the form', async ({ page }) 
 	await expect(accountPage.pin).toHaveValue('');
 	
 });
+
+test('Logs in an existing user with wrong PIN shows "Invalid credentials"', async ({ page, request }) => {
+	const nickname = `user${Date.now()}`;
+	const pin = 'abcd1234';
+
+    const response = await request.post('/api/login-or-create-account', {
+        data: {
+            nickname: nickname,
+            pin: pin, 
+			pinRepeat: pin 
+        }
+    });
+    expect(response.status()).toBe(201);
+	
+	const wrongPin = "abc123";
+	const accountPage = new AccountFormPage(page);
+	await accountPage.goto();
+	await accountPage.submitCredentials(nickname, wrongPin);	
+	await expect(accountPage.status).toHaveText('Invalid credentials');	
+	await expect(accountPage.heading).toBeHidden();
+
+});
