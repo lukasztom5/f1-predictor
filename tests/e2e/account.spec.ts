@@ -21,3 +21,21 @@ test('Logs in an existing user and shows the season ranking', async ({ page, req
 
 
 });
+
+test('Creates a new account in two steps and resets the form', async ({ page }) => {
+
+	const nickname = `user${Date.now()}`;
+	const pin = 'abcd1234';
+	
+	const accountPage = new AccountFormPage(page);
+	await accountPage.goto();
+	await accountPage.submitCredentials(nickname, pin);
+	await expect(accountPage.repeatPin).toBeVisible();
+	await expect(accountPage.status).toHaveText('Repeat PIN');
+	
+	await accountPage.confirmPin(pin);
+	await expect(accountPage.status).toHaveText('Account created');
+	await expect(accountPage.nickname).toHaveValue('');
+	await expect(accountPage.pin).toHaveValue('');
+	
+});
