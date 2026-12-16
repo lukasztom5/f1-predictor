@@ -10,27 +10,30 @@ export function AccountForm() {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
+	try {
+		const body = showRepeat ? { nickname, pin, pinRepeat } : { nickname, pin };
+		const response = await fetch("/api/login-or-create-account", {
+		  method: "POST",
+		  headers: { "Content-Type": "application/json" },
+		  body: JSON.stringify(body),
+		});
+		const data = await response.json();
 
-    const body = showRepeat ? { nickname, pin, pinRepeat } : { nickname, pin };
-    const response = await fetch("/api/login-or-create-account", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    const data = await response.json();
-
-    if (response.status === 201) {
-      setNickname("");
-      setPin("");
-      setPinRepeat("");
-      setShowRepeat(false);
-      setMessage(data.message);
-    } else if (response.status === 200 && data.message === undefined) {
-      setLoggedIn(true);
-    } else {
-      setShowRepeat(response.status === 200);
-      setMessage(data.message);
-    }
+		if (response.status === 201) {
+		  setNickname("");
+		  setPin("");
+		  setPinRepeat("");
+		  setShowRepeat(false);
+		  setMessage(data.message);
+		} else if (response.status === 200 && data.message === undefined) {
+		  setLoggedIn(true);
+		} else {
+		  setShowRepeat(response.status === 200);
+		  setMessage(data.message);
+		}
+	} catch {
+		setMessage("Server is unavailable");
+	}
   }
 
   if (loggedIn) {
