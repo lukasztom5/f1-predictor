@@ -82,8 +82,10 @@ npx playwright test
 - Lockout after five wrong PINs
 - Validation of the nickname and PIN
 - CI
-- E2E tests for login, account creation and wrong PIN
-- Vitest - 36 tests, API tests - 28 tests, E2E tests - 3 tests
+- E2E tests for login, account creation, wrong PIN and unavailable server
+- Error message when the server is unavailable
+- Vitest - 36 tests, API tests - 28 tests, E2E tests - 4 tests
+
 
 **Planned**
 
@@ -92,7 +94,6 @@ npx playwright test
 
 **Not covered yet**
 
-- Network errors in form (#39)
 - Tests in browsers other than Chromium
 
 ## How this project is built
