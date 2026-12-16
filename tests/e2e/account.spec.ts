@@ -61,3 +61,18 @@ test('Logs in an existing user with wrong PIN shows "Invalid credentials"', asyn
 	await expect(accountPage.heading).toBeHidden();
 
 });
+
+test('Shows an error and keeps the entered data when the server is unavailable', async ({ page }) => {
+
+	const nickname = `user${Date.now()}`;
+	const pin = 'abcd1234';
+
+	const accountPage = new AccountFormPage(page);
+	await page.route('**/api/login-or-create-account', route => route.abort());
+	await accountPage.goto();
+	await accountPage.submitCredentials(nickname, pin);	
+	await expect(accountPage.status).toHaveText('Server is unavailable');
+	await expect(accountPage.nickname).toHaveValue(nickname);
+	await expect(accountPage.pin).toHaveValue(pin);
+	
+});
