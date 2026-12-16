@@ -29,19 +29,35 @@ npm run dev --workspace client
 - Server: port 3000
 - Client: port 5173
 - Data in memory - data disappears after restart
+- Address: `http://localhost:5173`
+
+Once, install the browser used by the E2E tests:
+
+```
+npx playwright install chromium
+```
+
+Run the API and E2E tests:
+
+```
+npx playwright test
+```
+
 
 ## Tests
 
 - Unit tests (Vitest): scoring, database, ranking, hashing and `isLocked`
 - Route tests with an injected clock (Vitest)
 - API tests (Playwright, `request` fixture, no browser)
-- E2E tests with the Page Object pattern: planned 
+- E2E tests with the Page Object pattern
 - CI: GitHub Actions on every PR
 
 **Commands**
 
-- Vitest running - `npm test --workspace server`
+- Vitest - `npm test --workspace server`
 - Playwright - `npx playwright test`
+- API tests - `npx playwright test --project=api`
+- E2E tests - `npx playwright test --project=e2e`
 
 ## Documentation
 
@@ -54,24 +70,30 @@ npm run dev --workspace client
 - The PIN is stored as a salted hash, so it can never be read back
 - The clock is injected, so time rules are tested without waiting
 - `NULL` means "no value", so there is no magic value like 0 for "not locked"
-- One endpoint serves both login and account creation, because the client has a single form: the server decides what to do by checking whether the nickname exists.
-- The server is stateless: nothing is kept between the two steps of account creation, so the PIN is never stored before it is confirmed.
+- One endpoint serves both login and account creation, because the client has a single form: the server decides what to do by checking whether the nickname exists
+- The server is stateless: nothing is kept between the two steps of account creation, so the PIN is never stored before it is confirmed
 
 ## Status and roadmap
 
 **Done**
 
 - Account creation and login
+- Account form in the client (UI)
 - Lockout after five wrong PINs
 - Validation of the nickname and PIN
 - CI
+- E2E tests for login, account creation and wrong PIN
+- Vitest - 36 tests, API tests - 28 tests, E2E tests - 3 tests
 
 **Planned**
 
-- E2E tests
 - Ranking of logged-in users
-- Account form in the client (UI)
 - Production build and a file-based database
+
+**Not covered yet**
+
+- Network errors in form (#39)
+- Tests in browsers other than Chromium
 
 ## How this project is built
 
