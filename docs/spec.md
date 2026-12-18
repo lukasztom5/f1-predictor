@@ -4,8 +4,8 @@ This document describes what the application does. The detailed acceptance crite
 
 ## Global rules
 
-- **Status codes.** 400 for invalid input, 401 for a guest, 403 for a logged-in user who is not allowed to do something or when something is closed, 404 when something does not exist.
-- **Response format.** Error and info responses are `{ "message": "<text>" }`; a successful login returns `{}`.
+- **Status codes.** 400 for invalid input, 401 for a guest or for a request with an invalid or expired token, 403 for a logged-in user who is not allowed to do something or when something is closed, 404 when something does not exist.
+- **Response format.** Error and info responses are `{ "message": "<text>" }`; a successful login returns `{ "token": ... }`.
 - **Guests.** Browsing results (stories 1 to 3) is open to everyone. Everything else needs a login. A guest gets 401 and "This screen is available to logged-in users only".
 - **Time.** All deadlines are decided by **server time** in UTC, never by the browser clock. A prediction is accepted only if the server time is strictly earlier than the scheduled start (T-1s accepted; T and T+1s rejected with 403 and "Predictions are closed"). Deadlines are shown to the player in local time with the zone, e.g. 15:00 CET.
 - **"One week after the end of the season"** always means one week after the scheduled start of the last race of the season (2026: 06.12.2026 13:00 UTC, so 13.12.2026 13:00 UTC). It applies to the champion bonus (story 7b) and to the closing of reopened champion predictions (story 4).
@@ -131,7 +131,7 @@ As a fan, I want to be able to use an account.
 - There is one form for a nickname and a PIN. If the nickname exists, the form logs in. If it does not, the form starts creating an account: 200 and "Repeat PIN", and the account exists only after the PIN is repeated correctly (201 and "Account created"). After that the player goes to the login window. A typo in a nickname therefore creates a new account, which is why the PIN is confirmed.
 - Nickname: 4 to 20 characters, unique regardless of letter case (JAN logs in to jan), shown as it was created. Letters (including Polish ones), digits and special characters are allowed; spaces and emoji are not (400 and "Nickname contains invalid characters"). HTML such as `<b>x</b>` is accepted and shown as plain text.
 - PIN: 4 to 8 characters (400 and "PIN must be 4 to 8 characters long"), lowercase letters a-z and digits (400 and "PIN may contain only letters and digits"). Two different PINs: 400 and "The two PINs do not match"; nothing is saved and the nickname stays free. The PIN is stored hashed and never returned.
-- Login: valid nickname and PIN: 200 and the ranking page. Wrong PIN: 401 and "Invalid credentials".
+- Login: valid nickname and PIN: 200 and a token; the client then shows the ranking page. Wrong PIN: 401 and "Invalid credentials".
 - Lockout: the 5th wrong attempt starts a 10 minute lockout of that nickname only. The 6th attempt, even with the correct PIN, gets 403 and "Account locked for 10 minutes". Attempts during the lockout do not extend it. After 10 minutes login works and the counter is reset. A correct login resets the counter at any time.
 - A forgotten PIN cannot be recovered; there is no "Forgot PIN" link.
 
@@ -143,7 +143,7 @@ As a fan, I want to be able to use an account.
 
 | Condition | Status | Response |
 | --- | --- | --- |
-| existing nickname, correct PIN | 200 | {} |
+| existing nickname, correct PIN | 200 | { "token": ... } |
 | existing nickname, wrong PIN | 401 | Invalid credentials |
 | new nickname, no pinRepeat | 200 | Repeat PIN |
 | new nickname, PIN and pinRepeat are same | 201 | Account created |
@@ -154,8 +154,8 @@ As a fan, I want to be able to use an account.
 | new nickname with length less than 4 | 400 | Nickname must be 4 to 20 characters long |
 | new nickname with length more than 20 | 400 | Nickname must be 4 to 20 characters long |
 | new nickname with an emoji or space | 400 | Nickname contains invalid characters |
-| existing nickname, wrong PIN (attemps 1 to 5) | 401 | Invalid credentials |
-| existing nickname, locked (after th 5th wrong PIN), any PIN | 403 | "Account locked for 10 minutes" |
+| existing nickname, wrong PIN (attempts 1 to 5) | 401 | Invalid credentials |
+| existing nickname, locked (after the 5th wrong PIN), any PIN | 403 | Account locked for 10 minutes |
 
 - After a successful login the client shows the ranking page.
 - If the nickname exists, `pinRepeat` is ignored and the request is treated as a login.
@@ -187,7 +187,28 @@ Known limitations:
 - a driver who withdraws before the start after being predicted gives 0 points; the player can change the prediction only until the start.
 - no PIN recovery.
 - a prediction sent at T-1s in the browser may reach the server at T+0.3s and be rejected.
-- The nickname check uses `\s`, so it rejects every white-space character (e.g. a tab), not only the space named in the Issue.
-- The nickname check uses `Extended_Pictographic`, so it also rejects a few ordinary symbols (e.g. ©) that the Issue counts as allowed special characters.
+- the nickname check uses `\s`, so it rejects every white-space character (e.g. a tab), not only the space named in the Issue.
+- the nickname check uses `Extended_Pictographic`, so it also rejects a few ordinary symbols (e.g. ©) that the Issue counts as allowed special characters.
+- token is in memory only.
+- refreshing page gives log out.
+- user cannot log out before 1 hour.
 
 Ideas for later: notifications, statistics (e.g. podium probability).
+
+## 10. Authentication
+
+- after correct login, server gives token in the `token` field of the JSON body
+- after `Account created` the user logs in again through the form; no token is issued at that point
+- the client sends the token in the `Authorization: Bearer <token>` header of GET /api/ranking/:season
+- the token is valid for 1 hour - expiry is checked against the server clock
+- when the server answers 401 with Session expired, the client returns to the login form and shows the message in the status element
+- when client has wrong token, the client returns to the login form and shows the message in the status element
+- the server reads the signing secret from the `TOKEN_SECRET` environment variable, the server does not start without it
+- token contains player id and expiration time
+- the token is checked before the season
+
+| Condition | Status | Response |
+| --- | --- | --- |
+| no token | 401 | This screen is available to logged-in users only |
+| invalid token | 401 | Wrong token |
+| correct, expired token | 401 | Session expired |
