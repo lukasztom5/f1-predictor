@@ -14,14 +14,22 @@ React + Vite, Node + Express, SQLite (better-sqlite3), TypeScript, Vitest, Playw
 
 **Run:**
 
-Run the server and the client in separate terminals.
+Run the server and the client in separate terminals. The server needs the `TOKEN_SECRET` environment variable (any text is fine locally). Without it, the server stops with "`TOKEN_SECRET` is not set. Set it before starting the server."
 
 ```
 npm ci
 ```
+**Server (first terminal):**
+**cmd command:**
 ```
+set TOKEN_SECRET=dev-secret&& npm run dev --workspace server
+```
+**PowerShell command:**
+```
+$env:TOKEN_SECRET="dev-secret"
 npm run dev --workspace server
 ```
+**Client (second terminal):**
 ```
 npm run dev --workspace client
 ```
@@ -46,7 +54,7 @@ npx playwright test
 
 ## Tests
 
-- Unit tests (Vitest): scoring, database, ranking, hashing and `isLocked`
+- Unit tests (Vitest): scoring, database, ranking, hashing, token and `isLocked`
 - Route tests with an injected clock (Vitest)
 - API tests (Playwright, `request` fixture, no browser)
 - E2E tests with the Page Object pattern
@@ -72,6 +80,7 @@ npx playwright test
 - `NULL` means "no value", so there is no magic value like 0 for "not locked"
 - One endpoint serves both login and account creation, because the client has a single form: the server decides what to do by checking whether the nickname exists
 - The server is stateless: nothing is kept between the two steps of account creation, so the PIN is never stored before it is confirmed
+- After login the server issues a signed token that expires after one hour, so it can stay stateless between requests
 
 ## Status and roadmap
 
@@ -84,13 +93,14 @@ npx playwright test
 - CI
 - E2E tests for login, account creation, wrong PIN and unavailable server
 - Error message when the server is unavailable
-- Vitest - 36 tests, API tests - 28 tests, E2E tests - 4 tests
-
+- Vitest - 46 tests, API tests - 28 tests, E2E tests - 4 tests
+- Token returned by login
 
 **Planned**
 
 - Ranking of logged-in users
 - Production build and a file-based database
+- Token check in the ranking, the client sending the token
 
 **Not covered yet**
 
