@@ -44,11 +44,12 @@ export default defineConfig({
 		command: 'npm run dev:server',
 		url: 'http://localhost:3000/health',
 		reuseExistingServer: !process.env.CI,
+		env: {TOKEN_SECRET: 'playwright-test-secret' }
    },
    {
 		command: 'npm run dev:client',
 		url: 'http://localhost:5173',
-		reuseExistingServer: !process.env.CI,
+		reuseExistingServer: !process.env.CI
    }
    ],
 });

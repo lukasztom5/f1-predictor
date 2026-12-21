@@ -2,8 +2,9 @@ import express from "express";
 import type Database from "better-sqlite3";
 import { hashPin, verifyPin } from "./auth/pin.js";
 import { isLocked } from "./auth/lockout.js"
+import { createToken } from "./auth/token.js";
 
-export function createApp(db: Database.Database, now: () => number = Date.now) {
+export function createApp(db: Database.Database, secret: string, now: () => number = Date.now) {
   const app = express();
 
   
@@ -55,7 +56,7 @@ export function createApp(db: Database.Database, now: () => number = Date.now) {
     }
     if (player) {
 	  db.prepare("UPDATE player SET failed_attempts = 0, locked_until = NULL WHERE id = ?").run(player.id);
-	  res.status(200).json({});
+	  res.status(200).json({ token: createToken(player.id, secret, currentTime) });
 	  return;
 	}
     if (req.body.nickname.length < 4 || req.body.nickname.length > 20) {
