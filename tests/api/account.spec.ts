@@ -1,9 +1,12 @@
 import { expect, test } from '@playwright/test';
 
 test('Writes new nickname with PIN without pinRepeat expects status 200 and "Repeat PIN"', async ({ request }) => {
+
+    const nickname = `user${Date.now()}`;
+	
     const response = await request.post('/api/login-or-create-account', {
         data: {
-            nickname: 'jankowalski1234',
+            nickname: nickname,
             pin: 'abcd1234'
         }
     });
@@ -84,7 +87,7 @@ test('Writes nickname with uppercase letters and wrong PIN expects status 401 an
     expect(await loginResponse.json()).toEqual({ "message": "Invalid credentials" });
 });
 
-test("Writes existing nickname with correct PIN without pinRepeat expects status 200 and {}", async ({ request }) => {
+test("Writes existing nickname with correct PIN without pinRepeat expects status 200 and a token", async ({ request }) => {
     const nickname = `user${Date.now()}`;
 
     const response = await request.post('/api/login-or-create-account', {
@@ -102,12 +105,17 @@ test("Writes existing nickname with correct PIN without pinRepeat expects status
             pin: 'abcd1234'
         }
     });
-    expect(loginResponse.status()).toBe(200);
-    expect(await loginResponse.json()).toEqual({});  
+	
+	expect(loginResponse.status()).toBe(200);
+	const body = await loginResponse.json();
+
+	expect(typeof body.token).toBe("string");
+	expect(body.token.length).toBeGreaterThan(0);
+ 
 });
 
-test("Writes existing nickname with correct PIN and any pinRepeat expects 200 and {}" , async ({ request }) => {
-        const nickname = `user${Date.now()}`;
+test("Writes existing nickname with correct PIN and any pinRepeat expects 200 and a token" , async ({ request }) => {
+    const nickname = `user${Date.now()}`;
 
     const response = await request.post('/api/login-or-create-account', {
         data: {
@@ -125,8 +133,13 @@ test("Writes existing nickname with correct PIN and any pinRepeat expects 200 an
             pinRepeat: 'abcd1234'
         }
     });
-    expect(loginResponse.status()).toBe(200);
-    expect(await loginResponse.json()).toEqual({});
+	
+	expect(loginResponse.status()).toBe(200);
+	const body = await loginResponse.json();
+
+	expect(typeof body.token).toBe("string");
+	expect(body.token.length).toBeGreaterThan(0);
+	
 });
 
 test("Writes nickname and too short PIN expects 400 and 'PIN must be 4 to 8 characters long'", async ({ request }) => {
@@ -431,8 +444,7 @@ test("Writes a correct PIN after four wrong ones and resets the failed attempts"
             pin: 'abcd1234',
         }
     });
-    expect(firstCorrectResponse.status()).toBe(200);	
-    expect(await firstCorrectResponse.json()).toEqual({}); 
+	expect(firstCorrectResponse.status()).toBe(200);
 
 	for(let attempt = 0; attempt < 4; attempt++){
 		const secondWrongPinResponse = await request.post('/api/login-or-create-account', {
@@ -450,8 +462,11 @@ test("Writes a correct PIN after four wrong ones and resets the failed attempts"
             pin: 'abcd1234',
         }
     });
-    expect(secondCorrectResponse.status()).toBe(200);	
-    expect(await secondCorrectResponse.json()).toEqual({}); 	
+	expect(secondCorrectResponse.status()).toBe(200);
+	const secondBody = await secondCorrectResponse.json();
+
+	expect(typeof secondBody.token).toBe("string");
+	expect(secondBody.token.length).toBeGreaterThan(0);
 });
 
 test("Writes existing nickname with a too short PIN expects 401 and 'Invalid credentials'", async ({ request }) => {

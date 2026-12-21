@@ -3,8 +3,14 @@ import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
 import { createApp } from "./app.js";
 import { createDatabase } from "./db/database.js";
+import { verifyToken } from "./auth/token.js";
+
 
 let server: Server;
+
+const secret = "test-secret";
+const HOUR = 60 * 60 * 1000;
+const playerId = 1;
 
 afterEach(() => {
   server.close();
@@ -12,7 +18,7 @@ afterEach(() => {
 
 function startApp(getTime: () => number): string {
   const db = createDatabase(":memory:");
-  server = createApp(db, getTime).listen(0);
+  server = createApp(db, secret, getTime).listen(0);
   const { port } = server.address() as AddressInfo;
   return `http://localhost:${port}/api/login-or-create-account`;
 }
@@ -43,16 +49,16 @@ describe("createApp", () => {
 		let currentTime = 1000000;
 		let url = startApp(() => currentTime);
 		
-		await lockAccount(url, "jankowalski")
+		await lockAccount(url, "jankowalski");
 		
-		const correctPIN = await post(url, { nickname: "jankowalski", pin: "abcd1234" });
-		expect(correctPIN.status).toBe(403);			
+		const duringLockout = await post(url, { nickname: "jankowalski", pin: "abcd1234" });
+		expect(duringLockout.status).toBe(403);			
 
 		currentTime += 10 * 60 * 1000;
 		
 		const afterLockout = await post(url, { nickname: "jankowalski", pin: "abcd1234" });		
-		expect(afterLockout.status).toBe(200);
-		expect(afterLockout.body).toEqual({});
+
+		expect(afterLockout.status).toBe(200);		
 			
 	});
 	
@@ -61,10 +67,10 @@ describe("createApp", () => {
 		let currentTime = 1000000;
 		let url = startApp(() => currentTime);
 		
-		await lockAccount(url, "jankowalski")
+		await lockAccount(url, "jankowalski");
 		
-		const correctPIN = await post(url, { nickname: "jankowalski", pin: "abcd1234" });
-		expect(correctPIN.status).toBe(403);			
+		const duringLockout = await post(url, { nickname: "jankowalski", pin: "abcd1234" });
+		expect(duringLockout.status).toBe(403);			
 
 		currentTime += 10 * 60 * 1000;
 
@@ -72,30 +78,60 @@ describe("createApp", () => {
 		expect(wrongPIN.status).toBe(401);
 		
 		const afterLockout = await post(url, { nickname: "jankowalski", pin: "abcd1234" });		
-		expect(afterLockout.status).toBe(200);
-		expect(afterLockout.body).toEqual({});
+
+		expect(afterLockout.status).toBe(200);				
 			
 	});	
 	
-		it("Attempt during lockout does not extend the lockout", async () => {	
+	it("Attempt during lockout does not extend the lockout", async () => {	
 	
 		let currentTime = 1000000;
 		let url = startApp(() => currentTime);
 		
-		await lockAccount(url, "jankowalski")
+		await lockAccount(url, "jankowalski");
 		
 		
 		currentTime += 5 * 60 * 1000;
 
-		const wrongPIN = await post(url, { nickname: "jankowalski", pin: "abcd" });		
-		expect(wrongPIN.status).toBe(403);		
+		const duringLockout = await post(url, { nickname: "jankowalski", pin: "abcd" });		
+		expect(duringLockout.status).toBe(403);		
 			
 		currentTime += 5 * 60 * 1000;
 		
-		const correctPIN = await post(url, { nickname: "jankowalski", pin: "abcd1234" });
-		expect(correctPIN.status).toBe(200);
-		expect(correctPIN.body).toEqual({});	
+		const afterLockout = await post(url, { nickname: "jankowalski", pin: "abcd1234" });
+
+		expect(afterLockout.status).toBe(200);			
 			
 	});	
+	
+	it("Returns a token for the logged-in player", async () => {
+
+		let currentTime = 1000000;
+		let url = startApp(() => currentTime);
+		
+		const created = await post(url, { nickname: "jankowalski", pin: "abcd1234", pinRepeat: "abcd1234" });
+		expect(created.status).toBe(201);			
+		
+		const login = await post(url, { nickname: "jankowalski", pin: "abcd1234" });
+	
+		expect(login.status).toBe(200);	
+		expect(verifyToken(login.body.token, secret, currentTime + HOUR - 1)).toEqual({ ok: true, playerId: playerId });		
+		
+	});
+	
+	it("Issues a token that expires one hour after the login", async () => {
+
+		let currentTime = 1000000;
+		let url = startApp(() => currentTime);
+		
+		const created = await post(url, { nickname: "jankowalski", pin: "abcd1234", pinRepeat: "abcd1234" });
+		expect(created.status).toBe(201);	
+			
+		const login = await post(url, { nickname: "jankowalski", pin: "abcd1234" });
+		
+		expect(login.status).toBe(200);	
+		expect(verifyToken(login.body.token, secret, currentTime + HOUR)).toEqual({ ok: false, reason: "expired" });		
+		
+	});
 	
 });
