@@ -2,7 +2,7 @@ import express from "express";
 import type Database from "better-sqlite3";
 import { hashPin, verifyPin } from "./auth/pin.js";
 import { isLocked } from "./auth/lockout.js"
-import { createToken } from "./auth/token.js";
+import { createToken, verifyToken } from "./auth/token.js";
 
 export function createApp(db: Database.Database, secret: string, now: () => number = Date.now) {
   const app = express();
@@ -14,10 +14,22 @@ export function createApp(db: Database.Database, secret: string, now: () => numb
     res.status(200).json({ status: "ok" });
   });
 
-  app.get("/api/ranking/:season", (_req, res) => {
-    res
-      .status(401)
-      .json({ message: "This screen is available to logged-in users only" });
+  app.get("/api/ranking/:season", (req, res) => {
+    const header = req.headers.authorization;
+    if (!header || !header.startsWith("Bearer ")) {
+      res.status(401).json({ message: "This screen is available to logged-in users only" });
+      return;
+    }
+
+    const token = header.slice("Bearer ".length);
+    const result = verifyToken(token, secret, now());
+    if (!result.ok) {
+      const message = result.reason === "expired" ? "Session expired" : "Wrong token";
+      res.status(401).json({ message });
+      return;
+    }
+
+    res.sendStatus(200);
   });
 
   app.post("/api/login-or-create-account", (req, res) => {
