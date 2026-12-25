@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
 import { createApp } from "./app.js";
 import { createDatabase } from "./db/database.js";
-import { verifyToken } from "./auth/token.js";
+import { createToken, verifyToken } from "./auth/token.js";
 
 
 let server: Server;
@@ -42,6 +42,22 @@ async function lockAccount(url: string, nickname: string){
 	}	
 	
 }
+
+async function get(url: string, headers: Record<string, string>) {
+  return fetch(url, { headers });
+}
+
+function forgePlayerId(token: string){
+
+	const [payload, signature] = token.split(".");
+	const data = JSON.parse(Buffer.from(payload, "base64url").toString());
+	data.playerId = 2;
+	const forgedPayload = Buffer.from(JSON.stringify(data)).toString("base64url");
+	const tamperedToken = `${forgedPayload}.${signature}`;
+	return tamperedToken;
+}
+
+
 
 describe("createApp", () => {
 	it("Lets a locked player log in again exactly 10 minutes after the lockout began", async () => {
@@ -133,5 +149,137 @@ describe("createApp", () => {
 		expect(verifyToken(login.body.token, secret, currentTime + HOUR)).toEqual({ ok: false, reason: "expired" });		
 		
 	});
+	
+});
+
+describe("GET /api/ranking/:season", () => {
+	it("Allows a request by using token generated 1 ms before an hour", async () => {
+		
+		const currentTime = 10 * HOUR;
+		const url = startApp(() => currentTime);
+		const rankingUrl = new URL("/api/ranking/2026", url);
+		const playerId = 1;
+	
+		const token = createToken(playerId, secret, currentTime + 1 - HOUR);
+		const headers = {"Authorization":`Bearer ${token}`};
+		
+		const response = await get(rankingUrl, headers);		
+		expect(response.status).toBe(200);	
+		
+	});
+	
+	it("Rejects a request without token", async () => {
+	
+		const currentTime = 10 * HOUR;
+		const url = startApp(() => currentTime);
+		const rankingUrl = new URL("/api/ranking/2026", url);
+		const headers = {};
+
+		const response = await get(rankingUrl, headers);		
+		expect(response.status).toBe(401);	
+		expect(await response.json()).toEqual({ message: "This screen is available to logged-in users only" });	
+	
+	});
+	
+	it("Rejects a request by using invalid token", async () => {	
+	
+		const currentTime = 10 * HOUR;
+		const url = startApp(() => currentTime);
+		const rankingUrl = new URL("/api/ranking/2026", url);
+		
+		const headers = {"Authorization":`Bearer not-a-token`};
+		
+		const response = await get(rankingUrl, headers);		
+		expect(response.status).toBe(401);	
+		expect(await response.json()).toEqual({ message: "Wrong token" });			
+
+	});	
+	
+	it("Rejects a request by using token generated from wrong secret", async () => {
+		
+		const currentTime = 10 * HOUR;
+		const url = startApp(() => currentTime);
+		const otherSecret = "wpwp";
+		const rankingUrl = new URL("/api/ranking/2026", url);
+		
+		const token = createToken(playerId, otherSecret, currentTime + 1 - HOUR);
+		const headers = {"Authorization":`Bearer ${token}`};
+
+
+		const response = await get(rankingUrl, headers);		
+		expect(response.status).toBe(401);	
+		expect(await response.json()).toEqual({ message: "Wrong token" });			
+	
+	});	
+
+	it("Rejects a request by using token with a changed playerId", async () => {
+	
+		const currentTime = 10 * HOUR;
+		const url = startApp(() => currentTime);
+		const rankingUrl = new URL("/api/ranking/2026", url);
+		
+		const token = createToken(playerId, secret, currentTime + 1 - HOUR);	
+		
+		const tamperedToken = forgePlayerId(token);
+
+		
+		const headers = {"Authorization":`Bearer ${tamperedToken}`};
+
+
+		const response = await get(rankingUrl, headers);		
+		expect(response.status).toBe(401);	
+		expect(await response.json()).toEqual({ message: "Wrong token" });			
+	
+	});	
+
+	
+	it("Reports a forged token as wrong even when it is expired", async () => {
+	
+		const currentTime = 11 * HOUR;
+		const url = startApp(() => currentTime);
+		const rankingUrl = new URL("/api/ranking/2026", url);	
+		
+		const expiredToken = createToken(playerId, secret, currentTime - 2 * HOUR);			
+		
+		const tamperedToken = forgePlayerId(expiredToken);
+
+		
+		const headers = {"Authorization":`Bearer ${tamperedToken}`};		
+
+		const response = await get(rankingUrl, headers);		
+		expect(response.status).toBe(401);	
+		expect(await response.json()).toEqual({ message: "Wrong token" });		
+		
+	});		
+	
+	it("Rejects a request by using token that is exactly one hour old", async () => {
+	
+		const currentTime = 10 * HOUR;	
+		const url = startApp(() => currentTime);
+		const rankingUrl = new URL("/api/ranking/2026", url);	
+		
+		const expiredToken = createToken(playerId, secret, currentTime - HOUR);			
+		
+		const headers = {"Authorization":`Bearer ${expiredToken}`};		
+
+		const response = await get(rankingUrl, headers);		
+		expect(response.status).toBe(401);	
+		expect(await response.json()).toEqual({ message: "Session expired" });		
+		
+	});			
+	
+	it("Checks the token before the season", async () => {
+	
+		const url = startApp(() => 0);
+		const rankingUrl = new URL("/api/ranking/1949", url);			
+		
+		const headers = {};
+
+		const response = await get(rankingUrl, headers);		
+		expect(response.status).toBe(401);	
+		expect(await response.json()).toEqual({ message: "This screen is available to logged-in users only" });		
+		
+	});			
+
 	
 });
