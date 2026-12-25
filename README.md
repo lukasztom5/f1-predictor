@@ -93,14 +93,15 @@ npx playwright test
 - CI
 - E2E tests for login, account creation, wrong PIN and unavailable server
 - Error message when the server is unavailable
-- Vitest - 46 tests, API tests - 28 tests, E2E tests - 4 tests
+- Vitest - 54 tests, API tests - 28 tests, E2E tests - 4 tests
 - Token returned by login
+- Token check in the ranking
 
 **Planned**
 
+- The client sending the token
 - Ranking of logged-in users
 - Production build and a file-based database
-- Token check in the ranking, the client sending the token
 
 **Not covered yet**
 
