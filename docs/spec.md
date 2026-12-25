@@ -206,9 +206,11 @@ Ideas for later: notifications, statistics (e.g. podium probability).
 - the server reads the signing secret from the `TOKEN_SECRET` environment variable, the server does not start without it
 - token contains player id and expiration time
 - the token is checked before the season
+- a request whose `Authorization` header does not start with `Bearer` is treated as having no token.
 
 | Condition | Status | Response |
 | --- | --- | --- |
 | no token | 401 | This screen is available to logged-in users only |
 | invalid token | 401 | Wrong token |
-| correct, expired token | 401 | Session expired |
+| expired token | 401 | Session expired |
+| valid token | 200 | Not specified yet |
