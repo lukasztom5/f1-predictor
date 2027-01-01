@@ -91,15 +91,16 @@ npx playwright test
 - Lockout after five wrong PINs
 - Validation of the nickname and PIN
 - CI
-- E2E tests for login, account creation, wrong PIN and unavailable server
+- E2E tests for login, account creation, wrong PIN, unavailable server and sending the token
 - Error message when the server is unavailable
-- Vitest - 54 tests, API tests - 28 tests, E2E tests - 4 tests
+- Vitest - 54 tests, API tests - 28 tests, E2E tests - 5 tests
 - Token returned by login
 - Token check in the ranking
+- The client sends the token with the ranking request
 
 **Planned**
 
-- The client sending the token
+- Client handling of an expired or wrong token (back to the login form with a message)
 - Ranking of logged-in users
 - Production build and a file-based database
 
