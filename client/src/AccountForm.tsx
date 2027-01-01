@@ -26,6 +26,9 @@ export function AccountForm() {
 		  setShowRepeat(false);
 		  setMessage(data.message);
 		} else if (response.status === 200 && data.message === undefined) {
+		  await fetch("/api/ranking/2026", {
+			headers: { Authorization: `Bearer ${data.token}` },
+		  });
 		  setLoggedIn(true);
 		} else {
 		  setShowRepeat(response.status === 200);
